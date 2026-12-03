@@ -90,6 +90,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .mbox{background:var(--card);border-radius:20px;padding:16px;max-width:440px;width:100%;max-height:100%;overflow:auto;text-align:center}
 .mbox img{width:min(100%,300px);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:block;margin:0 auto 12px;-webkit-touch-callout:default}
 .mbox p{margin:6px 0 12px;font-size:14px;color:var(--muted)}
+.save-state{font-size:13px;color:var(--muted);margin:-8px 0 14px;display:flex;align-items:center;gap:6px}
+.save-state i{width:8px;height:8px;border-radius:50%;background:#7aa36a;display:inline-block}
+.save-state.off i{background:#c9a27a}
+.mbox.wide{max-width:min(920px,100%)}
+.strip{display:flex;gap:3px;overflow-x:auto;scroll-snap-type:x mandatory;background:#2b1d14;border-radius:12px;padding:3px;margin-bottom:10px}
+.strip img{flex:none;height:min(48vh,430px);width:auto;display:block;scroll-snap-align:start;border-radius:0;box-shadow:none;margin:0;-webkit-touch-callout:default}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#2b1d14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60}
 .toast.on{opacity:1}
 @media (max-width:900px){
@@ -114,8 +120,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <aside class="panel">
     <div class="brand">
       <svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#8e4f2b"/><path d="M22 15c-3-2-7-2.5-11-1.5v16c4-1 8-.5 11 1.5 3-2 7-2.5 11-1.5v-16c-4-1-8-.5-11 1.5z" fill="none" stroke="#fbe8cf" stroke-width="2" stroke-linejoin="round"/><path d="M22 15v16" stroke="#fbe8cf" stroke-width="2"/></svg>
-      <div><h1>صانع ملخص قراءات الشهر</h1><p>ستوري 1080×1920 جاهزة للإنستغرام</p></div>
+      <div><h1>صانع ملخص قراءات الشهر</h1><p>ستوري وكاروسيل جاهزان للإنستغرام</p></div>
     </div>
+    <div class="save-state off" id="saveState"><i></i><span>جارٍ استرجاع عملك السابق…</span></div>
 
     <section class="sec">
       <h2><span class="n">١</span>صاحب الصفحة</h2>
@@ -172,8 +179,18 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <div class="seg" id="fitSeg"><button data-v="cover">قصّ لملء البطاقة</button><button data-v="contain">إظهار الصورة كاملة</button></div>
       <label class="chk"><input type="checkbox" id="half">السماح بأنصاف النجوم</label>
       <label class="chk"><input type="checkbox" id="emptyStars">نجوم فارغة تحت الخانات الفارغة</label>
-      <label class="chk"><input type="checkbox" id="titles">إظهار عنوان الكتاب تحت النجوم</label>
+      <label class="chk"><input type="checkbox" id="titles">إظهار اسم الكتاب تحت النجوم (بخط عريض واضح)</label>
       <label class="chk"><input type="checkbox" id="stats">سطر إحصاء (عدد الكتب ومتوسط التقييم)</label>
+    </section>
+
+    <section class="sec">
+      <h2><span class="n">٦</span>كاروسيل بانوراما</h2>
+      <p class="hint" style="margin-top:0">شريحة لكل كتاب: الغلاف، وتحته اسمه، وتحته التقييم. الخلفية والزينة تمتد متصلة عبر كل الشرائح، فتبدو بانوراما واحدة عند التمرير في إنستغرام.</p>
+      <label class="f">مقاس الشرائح</label>
+      <div class="seg" id="carSeg"><button data-v="45">عمودي 4:5</button><button data-v="11">مربع 1:1</button></div>
+      <label class="chk"><input type="checkbox" id="carIntro">إضافة شريحة عنوان في البداية</label>
+      <label class="chk"><input type="checkbox" id="carHead">اسم الشهر والتذييل على كل شريحة</label>
+      <button class="btn pri" id="exportCar" style="width:100%;margin-top:8px">إنشاء الكاروسيل وتحميله</button>
     </section>
 
     <button class="btn gold" id="exportA" style="width:100%;height:52px;font-size:17px">تحميل الستوري PNG <span dir="ltr">(1080×1920)</span></button>
@@ -182,7 +199,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <main class="stage">
     <canvas id="story" width="1080" height="1920" aria-label="معاينة الستوري"></canvas>
     <div class="stagebar">
-      <button class="btn gold" id="exportB">تحميل PNG</button>
+      <button class="btn gold" id="exportB">تحميل الستوري</button>
+      <button class="btn" id="exportCarB">الكاروسيل</button>
       <span class="meta2" id="meta2"></span>
     </div>
   </main>
@@ -195,6 +213,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <img id="outImg" alt="الستوري النهائية">
     <p id="mMsg">إن لم يبدأ التحميل، اضغط مطولاً على الصورة واختر «حفظ الصورة».</p>
     <div class="btns"><button class="btn gold" id="mSave">تحميل PNG</button><button class="btn" id="mShare" hidden>مشاركة</button><button class="btn ghost" id="mClose">إغلاق</button></div>
+  </div>
+</div>
+<div class="modal" id="cmodal" role="dialog" aria-modal="true">
+  <div class="mbox wide">
+    <div class="strip" id="strip"></div>
+    <p>اسحبي يميناً ويساراً لرؤية البانوراما. على الجوال اضغطي «حفظ كل الشرائح» ثم «حفظ الصور» لتُحفظ كلها في الاستوديو بالترتيب.</p>
+    <div class="btns"><button class="btn gold" id="cShare" hidden>حفظ / مشاركة كل الشرائح</button><button class="btn" id="cZip">تحميل ملف ZIP</button><button class="btn" id="cEach">تحميل الصور واحدة تلو الأخرى</button><button class="btn ghost" id="cClose">إغلاق</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -216,10 +241,12 @@ const seasonOf=m=>[11,0,1].includes(m)?'winter':[2,3,4].includes(m)?'spring':[5,
 const SCENES=[{id:'window',name:'زاوية النافذة'},{id:'classic',name:'رفوف كلاسيكية'},{id:'dark',name:'مكتبة داكنة'},{id:'paper',name:'ورقي بسيط'},{id:'custom',name:'صورتك'}];
 
 const state={name:'Faten Ahmad',footer:'created by @faten ahmad',month:new Date().getMonth(),year:'',lang:'en',levant:false,
-  scene:'window',blur:5,veil:42,tone:'auto',deco:true,fit:'cover',half:true,emptyStars:true,titles:false,stats:false,seed:7,books:[]};
+  scene:'window',blur:5,veil:42,tone:'auto',deco:true,fit:'cover',half:true,emptyStars:true,titles:true,stats:false,seed:7,
+  car:'45',carIntro:false,carHead:true,v2:true,books:[]};
 let customBg=null,uid=1;
-try{const s=JSON.parse(localStorage.getItem('wrapup.v1')||'{}');for(const k in s)if(k in state&&k!=='books')state[k]=s[k];}catch(e){}
-if(state.scene==='custom')state.scene='window';
+try{const s=JSON.parse(localStorage.getItem('wrapup.v1')||'{}');for(const k in s)if(k in state&&k!=='books')state[k]=s[k];if(!s.v2){state.titles=true;state.v2=true;}}catch(e){}
+const wantCustom=state.scene==='custom';if(wantCustom)state.scene='window';
+let customBuf=null,restored=false;
 function save(){try{const o={...state};delete o.books;localStorage.setItem('wrapup.v1',JSON.stringify(o));}catch(e){}}
 const newBook=()=>({id:uid++,title:'',rating:0,img:null,src:''});
 for(let i=0;i<6;i++)state.books.push(newBook());
@@ -346,8 +373,8 @@ function theme(bg){
   let dark=state.tone==='dark';
   if(state.tone==='auto')dark=state.scene==='dark'||(state.scene==='custom'&&bg.lum<.42);
   const S=SEASONS[seasonOf(state.month)];
-  return dark?{dark,text:'#f6e6cf',title:'#f1c58e',veil:'22,14,9',slot:'rgba(255,240,220,.10)',slotLine:'rgba(246,230,207,.6)',starE:'rgba(255,245,230,.14)',starS:'rgba(255,236,210,.85)',line:'rgba(246,230,207,.7)'}
-             :{dark,text:'#3d2b1f',title:S.accent,veil:'255,247,238',slot:'rgba(255,255,255,.30)',slotLine:'rgba(70,45,30,.55)',starE:'rgba(255,255,255,.6)',starS:'rgba(70,45,30,.75)',line:'rgba(61,43,31,.6)'};
+  return dark?{dark,text:'#f6e6cf',title:'#f1c58e',veil:'22,14,9',slot:'rgba(255,240,220,.10)',slotLine:'rgba(246,230,207,.6)',starE:'rgba(255,245,230,.14)',starS:'rgba(255,236,210,.85)',line:'rgba(246,230,207,.7)',halo:'rgba(28,17,10,.72)'}
+             :{dark,text:'#3d2b1f',title:S.accent,veil:'255,247,238',slot:'rgba(255,255,255,.30)',slotLine:'rgba(70,45,30,.55)',starE:'rgba(255,255,255,.6)',starS:'rgba(70,45,30,.75)',line:'rgba(61,43,31,.6)',halo:'rgba(255,249,242,.88)'};
 }
 
 /* ---------- seasonal decorations ---------- */
@@ -446,7 +473,8 @@ function colsFor(n){return n<=1?1:n===2?2:n===4?2:n<=9?3:n<=16?4:n<=25?5:n<=36?6
 function grid(c,th,top,bottom){
   const n=state.books.length;if(!n)return;
   const cols=colsFor(n),rows=Math.ceil(n/cols),aw=900,ah=bottom-top;
-  const cf=1.5+.26+(state.titles?.15:0),gx=.12,gy=.1;
+  const hasT=state.titles&&state.books.some(b=>b.title.trim());
+  const cf=1.5+.26+(hasT?.36:0),gx=.12,gy=.1;
   const size=Math.min(aw/(cols+(cols-1)*gx),ah/(rows*cf+(rows-1)*gy),360);
   const totH=rows*size*cf+(rows-1)*size*gy,y0=top+(ah-totH)/2,rtl=state.lang==='ar';
   state.books.forEach((b,i)=>{
@@ -460,9 +488,22 @@ function grid(c,th,top,bottom){
     }else{rr(c,x,y,w,h,w*.1);c.fillStyle=th.slot;c.fill();c.strokeStyle=th.slotLine;c.lineWidth=Math.max(2,w*.012);c.stroke();}
     const ss=w*.162;
     if(b.img||state.emptyStars||b.rating)stars(c,x+w/2,y+h+w*.06+ss/2,ss,b.rating,th);
-    if(state.titles&&b.title.trim()){const t=b.title.trim();c.direction=isAr(t)?'rtl':'ltr';c.font=`${isAr(t)?'700':'600'} ${Math.round(w*.08)}px ${isAr(t)?'Amiri, serif':'"Cormorant Garamond", Georgia, serif'}`;
-      let s=t;while(c.measureText(s).width>w*1.05&&s.length>2)s=s.slice(0,-1);if(s!==t)s=s.trim()+'…';c.fillStyle=th.text;c.textAlign='center';c.fillText(s,x+w/2,y+h+w*.33);}
+    if(hasT&&b.title.trim()){const fs=Math.round(Math.max(24,w*.115));const L=wrapLines(c,b.title.trim(),fs,w*1.14,2);titleLines(c,L,x+w/2,y+h+w*.06+ss+fs*1.12,fs,th);}
   });
+}
+const titleFont=fs=>`700 ${fs}px Tajawal, "Segoe UI", Tahoma, sans-serif`;
+function wrapLines(c,t,fs,maxW,maxL){
+  c.font=titleFont(fs);c.direction=isAr(t)?'rtl':'ltr';
+  const words=t.split(/\s+/);const lines=[];let cur='';
+  for(const w of words){const test=cur?cur+' '+w:w;if(c.measureText(test).width<=maxW||!cur)cur=test;else{lines.push(cur);cur=w;}}
+  if(cur)lines.push(cur);
+  if(lines.length>maxL){lines.length=maxL;lines[maxL-1]+='…';}
+  return lines.map(l=>{let s=l;if(c.measureText(s).width<=maxW)return s;while(s.length>2&&c.measureText(s+'…').width>maxW)s=s.slice(0,-1);return s.replace(/…$/,'')+'…';});
+}
+function titleLines(c,lines,cx,y,fs,th){
+  c.save();c.font=titleFont(fs);c.textAlign='center';c.lineJoin='round';
+  lines.forEach((l,i)=>{c.direction=isAr(l)?'rtl':'ltr';const yy=y+i*fs*1.18;c.lineWidth=fs*.3;c.strokeStyle=th.halo;c.strokeText(l,cx,yy);c.fillStyle=th.text;c.fillText(l,cx,yy);});
+  c.restore();return y+(lines.length-1)*fs*1.18;
 }
 function statsLine(c,th,y){
   const n=state.books.filter(b=>b.img||b.title.trim()||b.rating).length,rated=state.books.filter(b=>b.rating>0);
@@ -493,7 +534,7 @@ function draw(c){
 }
 const cv=$('#story'),ctx=cv.getContext('2d');
 let raf=0;
-function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw(ctx);updateMeta();});}
+function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw(ctx);updateMeta();persist();});}
 function updateMeta(){const n=state.books.length,f=state.books.filter(b=>b.img).length;$('#count').textContent=`${n} خانة · ${f} بغلاف`;$('#meta2').textContent=`${f} من ${n} أغلفة · \u20661080×1920\u2069`;}
 
 /* ---------- UI: basic fields ---------- */
@@ -502,14 +543,14 @@ function fillMonths(){const names=state.levant?MLV:MAR;monthSel.innerHTML=names.
 fillMonths();
 const bind=(id,key,ev='input',fn=v=>v)=>{const el=$('#'+id);if(el.type==='checkbox')el.checked=state[key];else el.value=state[key];el.addEventListener(ev,()=>{state[key]=el.type==='checkbox'?el.checked:fn(el.value);save();render();});return el;};
 bind('name','name');bind('footer','footer');bind('year','year');bind('tone','tone','change');
-bind('deco','deco','change');bind('half','half','change');bind('emptyStars','emptyStars','change');bind('titles','titles','change');bind('stats','stats','change');
+bind('carIntro','carIntro','change');bind('carHead','carHead','change');bind('deco','deco','change');bind('half','half','change');bind('emptyStars','emptyStars','change');bind('titles','titles','change');bind('stats','stats','change');
 monthSel.addEventListener('change',()=>{state.month=+monthSel.value;save();updateLangLabels();drawThumbs();render();});
 $('#levant').checked=state.levant;$('#levant').addEventListener('change',e=>{state.levant=e.target.checked;fillMonths();updateLangLabels();save();render();});
 const blurEl=bind('blur','blur','input',Number),veilEl=bind('veil','veil','input',Number);
 const outs=()=>{$('#blurO').textContent=state.blur;$('#veilO').textContent=state.veil+'%';};outs();blurEl.addEventListener('input',outs);veilEl.addEventListener('input',outs);
 function seg(id,key){const el=$('#'+id);const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===state[key]));upd();
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state[key]=b.dataset.v;upd();save();if(key==='lang')renderList();render();});}
-seg('langSeg','lang');seg('fitSeg','fit');
+seg('langSeg','lang');seg('fitSeg','fit');seg('carSeg','car');
 function updateLangLabels(){const b=$('#langSeg').children;b[0].textContent='ملخص قراءات '+(state.levant?MLV:MAR)[state.month];b[1].textContent=MEN[state.month]+' Wrap Up';}
 updateLangLabels();
 
@@ -520,8 +561,9 @@ function drawThumbs(){scenesEl.querySelectorAll('canvas').forEach(t=>{const id=t
 function markScene(){scenesEl.querySelectorAll('.scene').forEach(b=>b.classList.toggle('on',b.dataset.id===state.scene));}
 drawThumbs();markScene();
 scenesEl.addEventListener('click',e=>{if(e.target.type==='file')return;const b=e.target.closest('.scene');if(!b)return;if(b.dataset.id==='custom'&&!customBg)return;state.scene=b.dataset.id;markScene();save();render();});
-async function setBgFromFile(f){toast('تم استلام الصورة، جارٍ تجهيزها…');try{const r=await loadImg(f);customBg=r.img;const up=scenesEl.querySelector('.up');up.querySelector('b').textContent='';up.style.backgroundImage=`url("${r.src}")`;$('#bgFile2').style.display='none';state.scene='custom';markScene();bgCache.key='';render();toast('تم تعيين الخلفية');}catch(err){toast(err.message||'تعذّر قراءة الصورة');}}
-async function onBgFile(e){const f=e.target.files&&e.target.files[0];if(!f){toast('لم يُستلم أي ملف من المتصفح');return;}toast('جارٍ تحميل الخلفية…');try{const r=await loadImg(f);customBg=r.img;const up=scenesEl.querySelector('.up');up.querySelector('b').textContent='';up.style.backgroundImage=`url("${r.src}")`;$('#bgFile2').style.display='none';state.scene='custom';markScene();bgCache.key='';render();toast('تم تعيين الخلفية');}catch(err){toast(err.message||'تعذّر قراءة الصورة');}e.target.value='';}
+function applyCustomBg(img,src){customBg=img;const up=scenesEl.querySelector('.up');up.querySelector('b').textContent='';up.style.backgroundImage=`url("${src}")`;$('#bgFile2').style.display='none';bgCache.key='';modCache.clear();}
+async function setBgFromFile(f){toast('تم استلام الصورة، جارٍ تجهيزها…');try{const r=await prepImg(f,2600);applyCustomBg(r.img,r.src);customBuf=await toBuf(r.blob);state.scene='custom';markScene();save();persistBg();render();toast('تم تعيين الخلفية');}catch(err){toast(err.message||'تعذّر قراءة الصورة');}}
+async function onBgFile(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f){toast('لم يُستلم أي ملف من المتصفح');return;}await setBgFromFile(f);}
 $('#bgFile').addEventListener('change',onBgFile);$('#bgFile2').addEventListener('change',onBgFile);
 $('#reshuffle').addEventListener('click',()=>{state.seed=(state.seed*31+17)%9973;save();drawThumbs();render();});
 
@@ -535,6 +577,17 @@ async function loadImg(file){
   if(/heic|heif/i.test(file.type+file.name))throw new Error('صيغة HEIC غير مدعومة هنا؛ اختاري الصورة بصيغة JPG أو التقطي لقطة شاشة لها');
   throw new Error('تعذّر فتح الصورة، جرّبي صورة JPG أو PNG');
 }
+function toBuf(blob){if(blob.arrayBuffer)return blob.arrayBuffer();return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsArrayBuffer(blob);});}
+async function prepImg(file,maxDim){
+  const r=await loadImg(file);
+  try{const img=r.img,k=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
+    const cw=Math.round(img.naturalWidth*k),ch=Math.round(img.naturalHeight*k),cc=document.createElement('canvas');cc.width=cw;cc.height=ch;
+    const x=cc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cw,ch);x.imageSmoothingQuality='high';x.drawImage(img,0,0,cw,ch);
+    const blob=await new Promise(res=>cc.toBlob(res,'image/jpeg',.92));if(!blob)throw 0;
+    const r2=await tryLoad(URL.createObjectURL(blob));return {img:r2.img,src:r2.src,blob};
+  }catch(e){return {img:r.img,src:r.src,blob:file};}
+}
+async function assignCover(b,r){b.img=r.img;b.src=r.src;try{b.buf=await toBuf(r.blob);b.btype=r.blob.type||'image/jpeg';}catch(e){b.buf=null;}}
 const starsHTML=r=>[0,1,2,3,4].map(i=>{const f=r>=i+1?100:r>=i+.5?50:0;return `<span class="st" data-i="${i}" role="button" aria-label="${i+1} نجوم"><svg class="e"><use href="#star"/></svg><span class="f" style="width:${f}%"><svg><use href="#star"/></svg></span></span>`;}).join('')+`<span class="rv">${r||'—'}</span>`;
 const booksEl=$('#books');
 function renderList(){
@@ -561,11 +614,11 @@ function renderList(){
   });
   updateMeta();
 }
-async function setCover(b,file){toast('تم استلام الصورة، جارٍ تجهيزها…');try{const r=await loadImg(file);b.img=r.img;b.src=r.src;renderList();render();toast('تم رفع الغلاف');}catch(e){toast(e.message||'تعذّر فتح الصورة');}}
+async function setCover(b,file){toast('تم استلام الصورة، جارٍ تجهيزها…');try{const r=await prepImg(file,1500);await assignCover(b,r);renderList();render();toast('تم رفع الغلاف');}catch(e){toast(e.message||'تعذّر فتح الصورة');}}
 $('#addBook').addEventListener('click',()=>{const b=newBook();state.books.push(b);renderList();render();booksEl.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});toast('اضغطي على خانة الغلاف لاختيار صورة');});
 $('#add3').addEventListener('click',()=>{for(let i=0;i<3;i++)state.books.push(newBook());renderList();render();});
 $('#multiFile').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';let ok=0;
-  let lastErr='';for(const f of files){try{const r=await loadImg(f);let b=state.books.find(x=>!x.img);if(!b){b=newBook();state.books.push(b);}b.img=r.img;b.src=r.src;ok++;}catch(err){lastErr=err.message;}}
+  let lastErr='';for(const f of files){try{const r=await prepImg(f,1500);let b=state.books.find(x=>!x.img);if(!b){b=newBook();state.books.push(b);}await assignCover(b,r);ok++;}catch(err){lastErr=err.message;}}
   renderList();render();toast(ok?`تمت إضافة ${ok} غلاف`:(lastErr||'لم تُضف أي صورة'));});
 $('#clearBooks').addEventListener('click',()=>{if(!state.books.length)return;const btn=$('#clearBooks');if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='اضغط مجدداً للتأكيد';setTimeout(()=>{btn.dataset.sure='';btn.textContent='حذف كل الكتب';},2500);return;}
   state.books=[];btn.dataset.sure='';btn.textContent='حذف كل الكتب';renderList();render();});
@@ -576,11 +629,11 @@ let dl=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads
 let lastBlob=null,lastUrl='';
 const fname=()=>`wrap-up-${MEN[state.month].toLowerCase()}${String(state.year).trim()?'-'+String(state.year).trim():''}.png`;
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200);}
-async function saveBlob(){
-  if(!lastBlob)return;
-  if(dl){try{await dl.save({filename:fname(),data:lastBlob});toast('تم حفظ الصورة');return;}catch(e){if(e&&e.code==='declined')return;}}
-  try{const a=document.createElement('a');a.href=lastUrl;a.download=fname();document.body.appendChild(a);a.click();a.remove();}catch(e){}
+async function saveFile(blob,name){
+  if(dl){try{await dl.save({filename:name,data:blob});toast('تم الحفظ');return true;}catch(e){if(e&&e.code==='declined')return false;}}
+  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true;}catch(e){return false;}
 }
+async function saveBlob(){if(lastBlob)await saveFile(lastBlob,fname());}
 async function doExport(){
   await fontsReady;draw(ctx);
   cv.toBlob(async blob=>{
@@ -596,6 +649,156 @@ $('#mSave').addEventListener('click',saveBlob);
 $('#mClose').addEventListener('click',()=>$('#modal').classList.remove('on'));
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on');});
 $('#mShare').addEventListener('click',async()=>{try{await navigator.share({files:[new File([lastBlob],fname(),{type:'image/png'})],title:'Reading wrap up'});}catch(e){}});
+
+/* ---------- panorama carousel ---------- */
+const SW=1080,modCache=new Map();
+const carH=()=>state.car==='11'?1080:1350;
+function sceneModule(i){
+  const key=[state.scene,seasonOf(state.month),state.seed,i].join('|');
+  if(modCache.has(key))return modCache.get(key);
+  const m=document.createElement('canvas');m.width=W;m.height=H;
+  (SCN[state.scene]||sceneWindow)(m.getContext('2d'),SEASONS[seasonOf(state.month)],rng(state.seed*97+1+(i+50)*7919));
+  if(modCache.size>40)modCache.clear();modCache.set(key,m);return m;
+}
+function blurInto(src,px){
+  if(px<=0)return src;
+  const out=document.createElement('canvas');out.width=src.width;out.height=src.height;const o=out.getContext('2d');
+  if(canFilter){o.drawImage(src,0,0);o.filter=`blur(${px}px)`;o.drawImage(src,0,0);o.filter='none';}
+  else{const k=1+px*.35,sm=document.createElement('canvas');sm.width=Math.round(src.width/k);sm.height=Math.round(src.height/k);const s=sm.getContext('2d');s.imageSmoothingQuality='high';s.drawImage(src,0,0,sm.width,sm.height);o.imageSmoothingQuality='high';o.drawImage(sm,0,0,src.width,src.height);}
+  return out;
+}
+function slideBg(i,n,sh){
+  const m=80+state.blur*8,src=document.createElement('canvas');src.width=SW+2*m;src.height=sh;const c=src.getContext('2d');
+  if(state.scene==='custom'&&customBg){c.save();c.translate(m-i*SW,0);drawCover(c,customBg,-m,0,n*SW+2*m,sh);c.restore();}
+  else{const sy=(H-sh)/2;for(let j=i-1;j<=i+1;j++)c.drawImage(sceneModule(j),0,sy,SW,sh,m+(j-i)*SW,0,SW,sh);}
+  const b=blurInto(src,state.blur*1.6),out=document.createElement('canvas');out.width=SW;out.height=sh;
+  out.getContext('2d').drawImage(b,m,0,SW,sh,0,0,SW,sh);return out;
+}
+function garland(c,PW,sh){
+  const sn=seasonOf(state.month),S=SEASONS[sn],rnd=rng(state.seed+state.month*31),yAt=x=>62+16*Math.sin(x/230);
+  c.save();c.shadowColor=sn==='winter'?'rgba(50,80,120,.5)':'rgba(40,20,5,.3)';c.shadowBlur=8;c.shadowOffsetY=3;
+  c.strokeStyle='#6b4026';c.lineWidth=6;c.lineCap='round';c.beginPath();for(let x=-40;x<=PW+40;x+=20)x===-40?c.moveTo(x,yAt(x)):c.lineTo(x,yAt(x));c.stroke();
+  let k=0;
+  for(let x=20;x<PW;x+=(sn==='winter'?24:120),k++){
+    const y=yAt(x),ang=Math.atan(16/230*Math.cos(x/230)),side=k%2?1:-1,r1=rnd(),r2=rnd();
+    if(sn==='winter'){c.strokeStyle=S.deco[k%2];c.lineWidth=4;for(const sd of[-1,1]){c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(ang+sd*1.1)*40,y+Math.sin(ang+sd*1.1)*40);c.stroke();}
+      if(k%11===0){c.fillStyle=S.deco[2];[[0,0],[12,6],[-4,12]].forEach(o=>{c.beginPath();c.arc(x+o[0],y+o[1]+16,8,0,7);c.fill();});}
+      if(k%7===3)flake(c,x,y+70+r1*40,10+r2*8,r1);}
+    else if(sn==='autumn')leaf(c,x,y+side*28,36+r1*16,ang+side*1.57+1.57,S.deco[(r2*S.deco.length)|0],r1<.6);
+    else if(sn==='spring'){k%2?blossom(c,x,y+side*24,30+r1*8,r2*6,S.deco[(r2*3)|0]):leaf(c,x,y+side*24,28,ang+side*1.57+1.57,'#86b86a',false);}
+    else{k%3===0?daisy(c,x,y+side*22,30,r2*6):leaf(c,x,y+side*24,30,ang+side*1.57+1.57,S.deco[2],false);}
+  }
+  for(let s=1;s*SW<PW;s++){const sx=s*SW,by=sh-170;
+    for(let q=0;q<6;q++){const x=sx+(rnd()-.5)*150,y=by+(rnd()-.5)*110,r=rnd();
+      if(sn==='autumn')leaf(c,x,y,30+r*16,r*6,S.deco[q%S.deco.length],r<.5);else if(sn==='winter')flake(c,x,y,14+r*10,r);
+      else if(sn==='spring')blossom(c,x,y,24+r*8,r*6,S.deco[q%3]);else q%2?daisy(c,x,y,24,r*6):leaf(c,x,y,24,r*6,S.deco[2],false);}}
+  c.restore();
+}
+function coverCard(c,b,x,y,w,h,th){
+  if(b.img){c.save();c.shadowColor='rgba(35,18,5,.5)';c.shadowBlur=w*.1;c.shadowOffsetY=w*.04;rr(c,x,y,w,h,w*.025);c.fillStyle='#f7f1e8';c.fill();c.restore();
+    c.save();rr(c,x,y,w,h,w*.025);c.clip();if(state.fit==='cover')drawCover(c,b.img,x,y,w,h);else drawContain(c,b.img,x+w*.04,y+w*.04,w*.92,h-w*.08);c.restore();
+    rr(c,x,y,w,h,w*.025);c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=2;c.stroke();}
+  else{rr(c,x,y,w,h,w*.08);c.fillStyle=th.slot;c.fill();c.strokeStyle=th.slotLine;c.lineWidth=4;c.stroke();}
+}
+function slideHead(c,th,y){
+  c.save();c.textBaseline='alphabetic';
+  if(state.lang==='en'){c.direction='ltr';const m=MEN[state.month],f1='600 60px "Playfair Display", Georgia, serif',f2='72px "Great Vibes", "Brush Script MT", cursive';
+    c.font=f1;const w1=c.measureText(m).width;c.font=f2;const w2=c.measureText(' wrap up').width;const x0=540-(w1+w2)/2;c.textAlign='left';
+    c.font=f1;c.fillStyle=th.title;c.fillText(m,x0,y);c.font=f2;c.fillStyle=th.text;c.fillText(' wrap up',x0+w1,y);}
+  else{c.direction='rtl';c.textAlign='center';c.font='700 60px "Aref Ruqaa", Amiri, serif';c.fillStyle=th.title;c.fillText('ملخص قراءات '+(state.levant?MLV:MAR)[state.month],540,y);}
+  c.restore();
+}
+function slideFoot(c,th,sh){const t=(state.footer.trim()||state.name.trim());if(!t)return;c.save();c.direction=isAr(t)?'rtl':'ltr';c.textAlign='center';c.font=isAr(t)?'400 34px Amiri, serif':'italic 500 38px "Cormorant Garamond", Georgia, serif';c.fillStyle=th.text;c.fillText(t,540,sh-48);c.restore();}
+function bookSlide(c,b,th,sh){
+  const sq=sh<1200,top=state.carHead?(sq?190:215):(sq?120:150),ch=sh-top-(state.carHead?390:340),cw=ch/1.5;
+  coverCard(c,b,540-cw/2,top,cw,ch,th);
+  let y=top+ch+70;const t=b.title.trim();
+  if(t){const fs=sq?54:60;const L=wrapLines(c,t,fs,820,2);y=titleLines(c,L,540,y+fs*.4,fs,th)+30;}
+  const ss=sq?62:70;stars(c,540,y+ss/2+6,ss,b.rating,th);
+}
+function introSlide(c,th,sh,books){
+  const mid=sh*(sh<1200?.3:.33);c.save();c.textAlign='center';
+  const nm=state.name.trim();if(nm){c.direction=isAr(nm)?'rtl':'ltr';c.font=isAr(nm)?'700 52px Amiri, serif':'600 56px "Cormorant Garamond", Georgia, serif';c.fillStyle=th.text;c.fillText(nm,540,mid-185);}
+  if(state.lang==='en'){c.direction='ltr';const m=MEN[state.month];fitFont(c,m,s=>`600 ${s}px "Playfair Display", Georgia, serif`,170,940);c.fillStyle=th.title;c.fillText(m,540,mid);
+    c.font='118px "Great Vibes", "Brush Script MT", cursive';c.fillStyle=th.text;c.fillText('wrap up',540,mid+105);}
+  else{c.direction='rtl';c.font='700 76px "Aref Ruqaa", Amiri, serif';c.fillStyle=th.text;c.fillText('ملخص قراءات',540,mid-70);
+    const m=(state.levant?MLV:MAR)[state.month];fitFont(c,m,s=>`700 ${s}px Amiri, serif`,m.length>8?130:160,940);c.fillStyle=th.title;c.fillText(m,540,mid+95);}
+  c.restore();
+  const cov=books.filter(b=>b.img).slice(0,5),k=cov.length,cw=sh<1200?170:200,chh=cw*1.5,cy=sh*.7;
+  cov.forEach((b,i)=>{const o=i-(k-1)/2;c.save();c.translate(540+o*(cw*.72),cy+Math.abs(o)*14);c.rotate(o*.09);coverCard(c,b,-cw/2,-chh/2,cw,chh,th);c.restore();});
+  statsLine(c,th,sh-(state.carHead?115:70));
+}
+async function buildCarousel(){
+  const books=state.books.filter(b=>b.img||b.title.trim());
+  if(!books.length){toast('أضيفي غلافاً أو اسم كتاب واحد على الأقل');return null;}
+  await fontsReady;
+  const sh=carH(),list=(state.carIntro?[null]:[]).concat(books),n=list.length,PW=n*SW;
+  const bg=getBg(),th=theme(bg),S=SEASONS[seasonOf(state.month)],out=[];
+  for(let i=0;i<n;i++){
+    toast(`جارٍ إنشاء الشريحة ${i+1} من ${n}…`);await new Promise(r=>setTimeout(r,20));
+    const cv2=document.createElement('canvas');cv2.width=SW;cv2.height=sh;const c=cv2.getContext('2d');
+    c.drawImage(slideBg(i,n,sh),0,0);
+    if(state.scene!=='custom'){c.fillStyle=S.tint;c.fillRect(0,0,SW,sh);}
+    const a=state.veil/100*.85;c.fillStyle=`rgba(${th.veil},${a})`;c.fillRect(0,0,SW,sh);
+    if(state.deco){c.save();c.translate(-i*SW,0);garland(c,PW,sh);c.restore();}
+    if(list[i]===null)introSlide(c,th,sh,books);
+    else{if(state.carHead)slideHead(c,th,sh<1200?150:170);bookSlide(c,list[i],th,sh);}
+    if(state.carHead)slideFoot(c,th,sh);
+    const blob=await new Promise(r=>cv2.toBlob(r,'image/png'));
+    out.push({blob,name:`wrap-up-${MEN[state.month].toLowerCase()}-${String(i+1).padStart(2,'0')}.png`});
+  }
+  return out;
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+async function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const d=new Uint8Array(await toBuf(f.blob)),nm=enc.encode(f.name),crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,d);
+    const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(14,0x21,true);e.setUint32(16,crc,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+    cen.push(e.buffer,nm);off+=30+nm.length+d.length;}
+  const cs=cen.reduce((a,p)=>a+p.byteLength,0),z=new DataView(new ArrayBuffer(22));
+  z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cen,z.buffer],{type:'application/zip'});
+}
+let carFiles=[],carUrls=[];
+async function doCarousel(){
+  const files=await buildCarousel();if(!files)return;
+  carUrls.forEach(u=>URL.revokeObjectURL(u));carFiles=files;carUrls=files.map(f=>URL.createObjectURL(f.blob));
+  const strip=$('#strip');strip.innerHTML='';carUrls.forEach((u,i)=>{const im=document.createElement('img');im.src=u;im.alt='شريحة '+(i+1);strip.appendChild(im);});
+  let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:files.map(f=>new File([f.blob],f.name,{type:'image/png'}))}));}catch(e){}
+  $('#cShare').hidden=!can;$('#cmodal').classList.add('on');toast(`جاهز: ${files.length} شرائح`);
+}
+$('#exportCar').addEventListener('click',doCarousel);$('#exportCarB').addEventListener('click',doCarousel);
+$('#cClose').addEventListener('click',()=>$('#cmodal').classList.remove('on'));
+$('#cmodal').addEventListener('click',e=>{if(e.target.id==='cmodal')$('#cmodal').classList.remove('on');});
+$('#cShare').addEventListener('click',async()=>{try{await navigator.share({files:carFiles.map(f=>new File([f.blob],f.name,{type:'image/png'}))});}catch(e){}});
+$('#cZip').addEventListener('click',async()=>{if(!carFiles.length)return;toast('جارٍ تجهيز ملف ZIP…');const z=await makeZip(carFiles);await saveFile(z,`wrap-up-${MEN[state.month].toLowerCase()}-carousel.zip`);});
+$('#cEach').addEventListener('click',async()=>{for(const f of carFiles){const ok=await saveFile(f.blob,f.name);if(ok===false&&dl)break;await new Promise(r=>setTimeout(r,500));}});
+
+/* ---------- auto-save (IndexedDB, on this device) ---------- */
+const store={db:null,ok:false};
+function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('wrapup',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{store.db=r.result;store.ok=true;res(true);};r.onerror=()=>res(false);r.onblocked=()=>res(false);}catch(e){res(false);}});}
+function idbGet(k){return new Promise(res=>{try{const q=store.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined);}catch(e){res(undefined);}});}
+function idbSet(k,v){return new Promise(res=>{try{const tx=store.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);tx.onabort=()=>res(false);}catch(e){res(false);}});}
+function setSaveState(t,ok){const el=$('#saveState');el.classList.toggle('off',!ok);el.querySelector('span').textContent=t;}
+let pT=0;
+function persist(){if(!restored||!store.ok)return;clearTimeout(pT);pT=setTimeout(async()=>{
+  const ok=await idbSet('books',state.books.map(b=>({title:b.title,rating:b.rating,buf:b.buf||null,type:b.btype||''})));
+  setSaveState(ok?'محفوظ تلقائياً على هذا الجهاز':'تعذّر الحفظ، قد تكون مساحة المتصفح ممتلئة',ok);},400);}
+async function persistBg(){if(store.ok)await idbSet('bg',customBuf?{buf:customBuf,type:'image/jpeg'}:null);}
+async function restore(){
+  if(!await idbOpen()){setSaveState('الحفظ التلقائي غير متاح في هذا المتصفح',false);return;}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  const saved=await idbGet('books');
+  if(Array.isArray(saved)){const out=[];for(const s of saved){const b=newBook();b.title=s.title||'';b.rating=s.rating||0;
+    if(s.buf){try{const r=await tryLoad(URL.createObjectURL(new Blob([s.buf],{type:s.type||'image/jpeg'})));b.img=r.img;b.src=r.src;b.buf=s.buf;b.btype=s.type;}catch(e){}}
+    out.push(b);}state.books=out;}
+  const bgs=await idbGet('bg');
+  if(bgs&&bgs.buf){try{const r=await tryLoad(URL.createObjectURL(new Blob([bgs.buf],{type:bgs.type||'image/jpeg'})));customBuf=bgs.buf;applyCustomBg(r.img,r.src);if(wantCustom){state.scene='custom';markScene();}}catch(e){}}
+  setSaveState(Array.isArray(saved)?'تم استرجاع عملك السابق، والحفظ تلقائي':'محفوظ تلقائياً على هذا الجهاز',true);
+}
 
 /* ---------- mobile tabs ---------- */
 $('#tabC').addEventListener('click',()=>{document.body.classList.remove('pv');$('#tabC').classList.add('on');$('#tabP').classList.remove('on');});
@@ -623,9 +826,10 @@ $('#pasteCover').addEventListener('paste',e=>handlePaste(e,'cover'));
 document.addEventListener('paste',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;if(imgFromClipboard(e))handlePaste(e,'cover');});
 
 /* ---------- fonts then first draw ---------- */
-const FONTS=['600 100px "Playfair Display"','100px "Great Vibes"','600 50px "Cormorant Garamond"','italic 500 40px "Cormorant Garamond"','700 100px Amiri','400 40px Amiri','700 80px "Aref Ruqaa"','500 36px Tajawal'];
+const FONTS=['600 100px "Playfair Display"','100px "Great Vibes"','600 50px "Cormorant Garamond"','italic 500 40px "Cormorant Garamond"','700 100px Amiri','400 40px Amiri','700 80px "Aref Ruqaa"','500 36px Tajawal','700 40px Tajawal'];
 const fontsReady=(document.fonts&&document.fonts.load)?Promise.race([Promise.all(FONTS.map(f=>document.fonts.load(f,'Novemberwrap up ملخص قراءات نوفمبر كتب'))).catch(()=>{}),new Promise(r=>setTimeout(r,3500))]):Promise.resolve();
 renderList();render();
+restore().then(()=>{restored=true;renderList();render();});
 fontsReady.then(()=>{render();});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(render);
 }
